@@ -170,9 +170,9 @@ export default async function getMealsFromSequenceDom(
       .set('hour', meal.test.slice(0, -2))
       .set('minute', meal.test.slice(-2));
 
-    console.log(
-      `!! ${deptTime.format(dF)} | ${test.format(dF)} | ${startLoc} | ${endLoc} || ${deptTime.isBefore(test, 'minutes')} || ${deptTime.isSameOrAfter(test, 'minutes')}`,
-    );
+    // console.log(
+    //   `!! ${deptTime.format(dF)} | ${test.format(dF)} | ${startLoc} | ${endLoc} || ${deptTime.isBefore(test, 'minutes')} || ${deptTime.isSameOrAfter(test, 'minutes')}`,
+    // );
 
     if (meal.canChar === 'B') {
       // Breakfast is always paid at the rate of the country of departure.
@@ -274,15 +274,23 @@ export default async function getMealsFromSequenceDom(
       const overlap = earliestEnd.diff(latestStart, 'hours', false);
 
       if (!start.isSame(end, 'day') && Number(tafb) > 600 && overlap >= 4) {
-        console.log(
-          `CDD || latestStart: ${latestStart.format('HH:mm')} start: ${start.format('HH:mm')} end: ${end.format('HH:mm')} | earliestEnd: ${earliestEnd.format('HH:mm')} | overlap: ${overlap} | sameDay? ${start.isSame(end, 'day')}`,
-        );
+        // console.log(
+        //   `CDD || latestStart: ${latestStart.format('HH:mm')} start: ${start.format('HH:mm')} end: ${end.format('HH:mm')} | earliestEnd: ${earliestEnd.format('HH:mm')} | overlap: ${overlap} | sameDay? ${start.isSame(end, 'day')}`,
+        // );
+
         if (seq[0].mealsOnboard && seq[0].mealsOnboard.includes('MS')) {
           pushMeal('D');
         } else if (seq[1].mealsOnboard && seq[1].mealsOnboard.includes('MS')) {
           pushMeal('D');
         } else {
-          pushMeal('DS');
+          let meals = 'D';
+          meals += canOrUsFlight(
+            seq[1].departureTime,
+            mealsK[3],
+            seq[1].departureAirport,
+            seq[1].arrivalAirport,
+          );
+          pushMeal(meals);
         }
         return { meals: meals, station: station };
       }
@@ -421,7 +429,7 @@ export default async function getMealsFromSequenceDom(
   getMealsAndLocations(seq, tafb);
 
   if (meals) {
-    console.log(`{meals}: ${JSON.stringify(meals, station)}`);
+    // console.log(`{meals}: ${JSON.stringify(meals, station)}`);
     return { meals: meals, station: station };
   } else {
     return { meals: [], station: null };
