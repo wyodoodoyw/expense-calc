@@ -1,65 +1,71 @@
-import stringToTime from './stringToTime';
-import calcLayoverDays from './calcLayoverDays';
+// import stringToTime from './stringToTime';
+// import calcLayoverDays from './calcLayoverDays';
+import timezones from '../data/timezones';
 
 const layoverStart = (start) => {
-  const time = stringToTime(start);
-
-  if (time.isBefore(stringToTime('12:31'), 'minute')) {
-    return 'BLDS';
+  if (start.isBefore(start.set({ hour: 12, minute: 30 }), 'minute')) {
+    return 'ANFU';
   } else if (
-    time.isAfter(stringToTime('12:30'), 'minute') &&
-    time.isBefore(stringToTime('13:31'), 'minute')
+    start.isAfter(start.set({ hour: 12, minute: 30 }), 'minute') &&
+    start.isBefore(start.set({ hour: 13, minute: 31 }), 'minute')
   ) {
-    return 'LDS';
-  } else if (time.isAfter(stringToTime('13:30'), 'minute')) {
-    return 'DS';
+    return 'NFU';
+  } else if (start.isAfter(start.set({ hour: 13, minute: 31 }), 'minute')) {
+    return 'FU';
   }
 };
 
 const layoverEnd = (end) => {
-  const time = stringToTime(end);
-
   if (
-    time.isAfter(stringToTime('06:59'), 'minute') &&
-    time.isBefore(stringToTime('11:29'), 'minutes')
+    end.isAfter(end.set({ hour: 6, minute: 59 }), 'minute') &&
+    end.isBefore(end.set({ hour: 11, minute: 29 }), 'minutes')
   ) {
-    return 'B';
+    return 'A';
   } else if (
-    time.isAfter(stringToTime('11:29'), 'minute') &&
-    time.isBefore(stringToTime('16:59'), 'minutes')
+    end.isAfter(end.set({ hour: 11, minute: 29 }), 'minute') &&
+    end.isBefore(end.set({ hour: 16, minute: 59 }), 'minutes')
   ) {
-    return 'BL';
+    return 'AN';
   } else if (
-    time.isAfter(stringToTime('16:59'), 'minute') &&
-    time.isBefore(stringToTime('21:59'), 'minutes')
+    end.isAfter(end.set({ hour: 16, minute: 59 }), 'minute') &&
+    end.isBefore(end.set({ hour: 21, minute: 59 }), 'minutes')
   ) {
-    return 'BLD';
+    return 'ANF';
   } else if (
-    time.isAfter(stringToTime('21:59'), 'minute') ||
-    time.isBefore(stringToTime('01:00'), 'minute')
+    end.isAfter(end.set({ hour: 21, minute: 59 }), 'minute') ||
+    end.isBefore(end.set({ hour: 1, minute: 0 }).add(1, 'day'), 'minute')
   ) {
-    return 'BLDS';
+    return 'ANFU';
   }
 };
 
-const calcMealsIntLayover = (start, end, length) => {
+const calcMealsIntLayover = (start, end, station) => {
   const collector = [];
 
-  const startMeals = layoverStart(start);
+  const startMeals = layoverStart(start.tz(timezones['YUL'], true));
   if (startMeals) {
     collector.push({
       index: collector.length,
       meals: layoverStart(start),
-      station: 'int',
+      station: station,
     });
   }
 
+  console.log(
+    `start: ${start.format('MM-DD HH:mm')} startMeals: ${startMeals}`,
+  );
   // Adjust for full days on layover
-  for (let i = 1; i <= calcLayoverDays(start, end, length); i++) {
+  // for (let i = 1; i <= calcLayoverDays(start, end, length); i++) {
+  console.log(
+    `calcLayoverDays: end: ${end.tz(timezones['ATH'], true)} start: ${start.tz(timezones['ATH'], true)} diff: ${end.diff(start, 'day')}`,
+  );
+  const layoverDays = end.diff(start, 'day');
+  console.log(`layoverDays: ${layoverDays}`);
+  for (let i = 1; i <= layoverDays; i++) {
     collector.push({
       index: collector.length,
-      meals: 'BLDS',
-      station: 'int',
+      meals: 'ANFU',
+      station: station,
     });
   }
   const endMeals = layoverEnd(end);
@@ -67,12 +73,9 @@ const calcMealsIntLayover = (start, end, length) => {
     collector.push({
       index: collector.length,
       meals: layoverEnd(end),
-      station: 'int',
+      station: station,
     });
   }
-  // console.log(
-  //   `layover: ${start} to ${end} l: ${length} days: ${calcLayoverDays(start, end, length)}`,
-  // );
   return collector;
 };
 

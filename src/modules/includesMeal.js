@@ -46,11 +46,11 @@ const includesMeal = (
     check = false;
   }
 
-  // console.log(
-  //   `checking ${meal.canChar} || s: ${start.tz(defTZ).format(f)} - ${mealTest.tz(defTZ).format(f)} - e: ${end.tz(defTZ).format(f)} || inc? ${
-  //     check ? 'YES' : 'no'
-  //   }`,
-  // );
+  console.log(
+    `checking ${meal.canChar} || s: ${start.tz(defTZ).format(f)} - ${mealTest.tz(defTZ).format(f)} - e: ${end.tz(defTZ).format(f)} || inc? ${
+      check ? 'YES' : 'no'
+    }`,
+  );
 
   if (
     dutyStart.isBefore(mealStart, 'minutes') &&

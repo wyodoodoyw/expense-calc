@@ -12,7 +12,7 @@ function SearchPairings(props) {
   const { expensesUploaded, pairingsUploaded } = props;
 
   const [loading, setLoading] = useState(false);
-  const [pairingNumber, setPairingNumber] = useState('T8001');
+  const [pairingNumber, setPairingNumber] = useState('T5001');
   const [pairingSearchResult, setPairingSearchResult] = useState(false);
 
   const dispatch = useDispatch();

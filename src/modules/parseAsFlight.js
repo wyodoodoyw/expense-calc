@@ -99,7 +99,7 @@ const parseAsFlight = (pairingSequence, array, index, isLastFlight) => {
         if (array[i].match(/(HB|CB|HL|HD|FB|SS|PP|MS)/g)) {
           newFlight.mealsOnboard += array[i];
         } else {
-          continue;
+          //
         }
       }
     } else if (
@@ -120,7 +120,7 @@ const parseAsFlight = (pairingSequence, array, index, isLastFlight) => {
         if (array[i].match(/(HB|CB|HL|HD|FB|SS|PP|MS)/g)) {
           newFlight.mealsOnboard += array[i];
         } else {
-          continue;
+          //
         }
       }
     } else if (
@@ -139,7 +139,7 @@ const parseAsFlight = (pairingSequence, array, index, isLastFlight) => {
         if (array[i].match(/(HB|CB|HL|HD|FB|SS|PP|MS)/g)) {
           newFlight.mealsOnboard += array[i];
         } else {
-          continue;
+          //
         }
       }
     } else if (

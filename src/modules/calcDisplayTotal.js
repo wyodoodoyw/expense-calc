@@ -1,11 +1,5 @@
-/**
- * @param {Array} meals - array of { index, meals: 'BLDS', station: 'YYZ'|'int' }
- * @param {Object} caExpenses - { breakfast, lunch, dinner, snack }
- * @param {Object} intlExpenses - { breakfast, lunch, dinner, snack }
- * @param {Number} numLayovers
- * @returns {Number} total allowance rounded to 2 decimals
- */
 import sun_domestic_airport_codes from '../data/sun_domestic_airport_codes';
+import international_airport_codes from '../data/international_airport_codes';
 
 export default function calculateDisplayTotal(
   meals,
@@ -48,11 +42,11 @@ export default function calculateDisplayTotal(
         total += mealStr.includes('N') ? toNum(intlExpenses.lunch) : 0;
         total += mealStr.includes('F') ? toNum(intlExpenses.dinner) : 0;
         total += mealStr.includes('U') ? toNum(intlExpenses.snack) : 0;
-      } else if (m.station === 'int') {
-        total += mealStr.includes('B') ? toNum(intlExpenses.breakfast) : 0;
-        total += mealStr.includes('L') ? toNum(intlExpenses.lunch) : 0;
-        total += mealStr.includes('D') ? toNum(intlExpenses.dinner) : 0;
-        total += mealStr.includes('S') ? toNum(intlExpenses.snack) : 0;
+      } else if (international_airport_codes.includes(m.station)) {
+        total += mealStr.includes('A') ? toNum(intlExpenses.breakfast) : 0;
+        total += mealStr.includes('N') ? toNum(intlExpenses.lunch) : 0;
+        total += mealStr.includes('F') ? toNum(intlExpenses.dinner) : 0;
+        total += mealStr.includes('U') ? toNum(intlExpenses.snack) : 0;
       }
     });
     // console.log(`total thus far: ${total.toFixed(2)}`);

@@ -4,6 +4,7 @@ import duration from 'dayjs/plugin/duration';
 import utc from 'dayjs/plugin/utc';
 import timezone from 'dayjs/plugin/timezone';
 import isSameOrAfter from 'dayjs/plugin/isSameOrAfter';
+import seqToDayJs from './seqToDayJs';
 import includesMeal from './includesMeal';
 import includesMealLayover from './includesMealLayover';
 import canadian_airport_codes from '../data/canadian_airport_codes';
@@ -22,6 +23,7 @@ export default async function getMealsFromSequenceDom(
   pIdentifier,
   sequence = [],
   tafb = '0000',
+  // isInt = false,
 ) {
   if (!Array.isArray(sequence) || sequence.length === 0) {
     return { meals: [], station: null };
@@ -35,123 +37,127 @@ export default async function getMealsFromSequenceDom(
 
   //--- Loop through sequence and convert flight time strings to dayjs() objects
 
-  let elapsedTime = dayjs.tz(
-    `${base} ${sequence[0].departureTime.slice(0, -2)}:${sequence[0].departureTime.slice(-2)}`,
-    timezones[sequence[0].departureAirport],
-  );
+  // let elapsedTime = dayjs.tz(
+  //   `${base} ${sequence[0].departureTime.slice(0, -2)}:${sequence[0].departureTime.slice(-2)}`,
+  //   timezones[sequence[0].departureAirport],
+  // );
 
-  let prevArrival;
-
-  const seq = sequence.map((item, i, arr) => {
-    // First in sequence
-    if (i === 0 && !arr[i + 1]) {
-      console.log(`!!! logged`);
-      const deptTime = elapsedTime;
-      let arrTime = deptTime
-        .add(item.flightTime.slice(0, -2), 'hours')
-        .add(item.flightTime.slice(-2), 'minutes')
-        .tz(timezones[item.arrivalAirport], false);
-      if (item.isDeadhead) {
-        arrTime = arrTime
-          .add(item.flightTime.slice(0, -2), 'hours')
-          .add(item.flightTime.slice(-2), 'minutes')
-          .tz(timezones[item.arrivalAirport], false);
-      }
-      console.log(`!!${deptTime} - ${arrTime}`);
-      elapsedTime = arrTime;
-      prevArrival = arrTime;
-      return {
-        ...item,
-        departureTime: deptTime,
-        arrivalTime: arrTime,
-      };
-      // flight and sit
-    } else if (
-      item.type !== 'layover' &&
-      arr[i + 1] &&
-      arr[i + 1].type === 'flight'
-    ) {
-      const deptTime = elapsedTime;
-      let arrTime = deptTime
-        .add(item.flightTime.slice(0, -2), 'hours')
-        .add(item.flightTime.slice(-2), 'minutes')
-        .tz(timezones[item.arrivalAirport], false);
-      if (item.isDeadhead) {
-        arrTime = arrTime
-          .add(item.flightTime.slice(0, -2), 'hours')
-          .add(item.flightTime.slice(-2), 'minutes')
-          .tz(timezones[item.arrivalAirport], false);
-      }
-      // determine number of minutes on airport sit
-      let sitEnd = arrTime;
-      while (
-        Number(sitEnd.format('HHmm')) !== Number(arr[i + 1].departureTime)
-      ) {
-        sitEnd = sitEnd.add(1, 'minute');
-      }
-      elapsedTime = sitEnd;
-      prevArrival = arrTime;
-      return {
-        ...item,
-        departureTime: deptTime,
-        arrivalTime: arrTime,
-      };
-      // flight
-    } else if (item.type === 'flight') {
-      const deptTime = elapsedTime;
-      let arrTime = deptTime
-        .add(item.flightTime.slice(0, -2), 'hours')
-        .add(item.flightTime.slice(-2), 'minutes')
-        .tz(timezones[item.arrivalAirport], false);
-      if (item.isDeadhead) {
-        arrTime = arrTime
-          .add(item.flightTime.slice(0, -2), 'hours')
-          .add(item.flightTime.slice(-2), 'minutes');
-      }
-      elapsedTime = arrTime;
-      prevArrival = arrTime;
-      return {
-        ...item,
-        departureTime: deptTime,
-        arrivalTime: arrTime,
-      };
-      //layover
-    } else if (item.type === 'layover') {
-      const layoverStart = prevArrival;
-      let layoverEnd = layoverStart
-        .add(item.layoverLength.slice(0, -2), 'hours')
-        .add(item.layoverLength.slice(-2), 'minutes');
-      // .add(1, 'hour')
-      // .add(15, 'minutes');
-      if (!arr[i - 1].isDeadhead) {
-        // not deadhead before layover
-        layoverEnd = layoverEnd.add(15, 'minutes');
-      }
-      if (!arr[i + 1].isDeadhead) {
-        // not deadhead after layover
-        layoverEnd = layoverEnd.add(1, 'hours');
-      }
-      elapsedTime = layoverEnd;
-      console.log(`!elapsed: ${elapsedTime.tz(dTZ, true).format(dF)}`);
-      return {
-        ...item,
-        layoverStart: layoverStart,
-        layoverEnd: layoverEnd,
-      };
-    }
-  });
-
-  // seq.forEach((s) => {
-  //   if (s.type === 'flight') {
-  //     console.log(
-  //       `flight ${s.departureTime.format(dF)} - ${s.arrivalTime.format(dF)}`,
-  //     );
-  //   } else {
-  //     console.log(
-  //       `layover ${s.layoverStart.format(dF)} - ${s.layoverEnd.format(dF)}`,
-  //     );
+  ///--- PROCESS SEQUENCE TO USE DAYJS
+  // let prevArrival;
+  // const seq = sequence.map((item, i, arr) => {
+  //   // First in sequence
+  //   if (i === 0 && !arr[i + 1]) {
+  //     console.log(`!!! logged`);
+  //     const deptTime = elapsedTime;
+  //     let arrTime = deptTime
+  //       .add(item.flightTime.slice(0, -2), 'hours')
+  //       .add(item.flightTime.slice(-2), 'minutes')
+  //       .tz(timezones[item.arrivalAirport], false);
+  //     if (item.isDeadhead) {
+  //       arrTime = arrTime
+  //         .add(item.flightTime.slice(0, -2), 'hours')
+  //         .add(item.flightTime.slice(-2), 'minutes')
+  //         .set('minutes', item.arrivalTime.slice(-2))
+  //         .tz(timezones[item.arrivalAirport], false);
+  //     }
+  //     console.log(`!!${deptTime} - ${arrTime}`);
+  //     elapsedTime = arrTime;
+  //     prevArrival = arrTime;
+  //     return {
+  //       ...item,
+  //       departureTime: deptTime,
+  //       arrivalTime: arrTime,
+  //     };
+  //     // flight and sit
+  //   } else if (
+  //     item.type !== 'layover' &&
+  //     arr[i + 1] &&
+  //     arr[i + 1].type === 'flight'
+  //   ) {
+  //     const deptTime = elapsedTime;
+  //     let arrTime = deptTime
+  //       .add(item.flightTime.slice(0, -2), 'hours')
+  //       .add(item.flightTime.slice(-2), 'minutes')
+  //       .tz(timezones[item.arrivalAirport], false);
+  //     if (item.isDeadhead) {
+  //       arrTime = arrTime
+  //         .add(item.flightTime.slice(0, -2), 'hours')
+  //         .add(item.flightTime.slice(-2), 'minutes')
+  //         .set('minutes', item.arrivalTime.slice(-2))
+  //         .tz(timezones[item.arrivalAirport], false);
+  //     }
+  //     // determine number of minutes on airport sit
+  //     let sitEnd = arrTime;
+  //     while (
+  //       Number(sitEnd.format('HHmm')) !== Number(arr[i + 1].departureTime)
+  //     ) {
+  //       sitEnd = sitEnd.add(1, 'minute');
+  //     }
+  //     elapsedTime = sitEnd;
+  //     prevArrival = arrTime;
+  //     return {
+  //       ...item,
+  //       departureTime: deptTime,
+  //       arrivalTime: arrTime,
+  //     };
+  //     // flight
+  //   } else if (item.type === 'flight') {
+  //     const deptTime = elapsedTime;
+  //     let arrTime = deptTime
+  //       .add(item.flightTime.slice(0, -2), 'hours')
+  //       .add(item.flightTime.slice(-2), 'minutes')
+  //       .tz(timezones[item.arrivalAirport], false);
+  //     if (item.isDeadhead) {
+  //       arrTime = arrTime
+  //         .add(item.flightTime.slice(0, -2), 'hours')
+  //         .add(item.flightTime.slice(-2), 'minutes')
+  //         .set('minutes', item.arrivalTime.slice(-2));
+  //     }
+  //     elapsedTime = arrTime;
+  //     prevArrival = arrTime;
+  //     return {
+  //       ...item,
+  //       departureTime: deptTime,
+  //       arrivalTime: arrTime,
+  //     };
+  //     //layover
+  //   } else if (item.type === 'layover') {
+  //     const layoverStart = prevArrival;
+  //     let layoverEnd = layoverStart
+  //       .add(item.layoverLength.slice(0, -2), 'hours')
+  //       .add(item.layoverLength.slice(-2), 'minutes');
+  //     // .add(1, 'hour')
+  //     // .add(15, 'minutes');
+  //     if (arr[i - 1] && !arr[i - 1].isDeadhead) {
+  //       // not deadhead before layover
+  //       layoverEnd = layoverEnd.add(15, 'minutes');
+  //     }
+  //     if (arr[i + 1] && !arr[i + 1].isDeadhead) {
+  //       // not deadhead after layover
+  //       layoverEnd = layoverEnd.add(1, 'hours');
+  //     }
+  //     elapsedTime = layoverEnd;
+  //     return {
+  //       ...item,
+  //       layoverStart: layoverStart,
+  //       layoverEnd: layoverEnd,
+  //     };
   //   }
   // });
+
+  const seq = seqToDayJs(sequence);
+
+  seq.forEach((s) => {
+    if (s.type === 'flight') {
+      console.log(
+        `flight ${s.departureTime.format(dF)} - ${s.arrivalTime.format(dF)}`,
+      );
+    } else {
+      console.log(
+        `layover ${s.layoverStart.format(dF)} - ${s.layoverEnd.format(dF)}`,
+      );
+    }
+  });
 
   const meals = [];
   let station = 'YYZ';
@@ -258,6 +264,13 @@ export default async function getMealsFromSequenceDom(
       .tz(timezones[sequence[0].departureAirport], true)
       .subtract(sequence[0].dutyOffset.slice(0, -2), 'hour')
       .subtract(sequence[0].dutyOffset.slice(-2), 'minute');
+    // } else {
+    //   dutyStart = dayjs(
+    //     `${base} ${sequence[0].departureTime.slice(0, -2)}:${sequence[0].departureTime.slice(-2)}`,
+    //   )
+    //     .tz(timezones[sequence[0].departureAirport], true)
+    //     .subtract(5, 'hour');
+    // }
     const dutyEnd = dutyStart
       .add(tafb.slice(0, -2), 'hours')
       .add(tafb.slice(-2), 'minutes');
@@ -265,7 +278,7 @@ export default async function getMealsFromSequenceDom(
     // CONTINUOUS DUTY DAY CDD PAIRINGS
     if (seq.length === 2) {
       const start = seq[0].departureTime;
-      const end = seq.at(-1).arrivalTime;
+      const end = seq.at(-1).arrivalTime || seq[0].departureTime;
 
       const checkStart = start.set('hour', 22).set('minute', 0);
       const checkEnd = end.set('hour', 8).set('minute', 0);
@@ -306,6 +319,13 @@ export default async function getMealsFromSequenceDom(
       let endLoc = curr.arrivalAirport;
       const firstDept = arr[0].departureTime;
       const lastArr = seq.at(-1).arrivalTime;
+      // if (!isInt) {
+      //   lastArr = seq.at(-1).arrivalTime;
+      // } else if (isInt && seq.at(-1).layoverEnd) {
+      //   lastArr = seq.at(-1).layoverEnd;
+      // } else if (isInt && seq.at(-1).arrivalTime) {
+      //   lastArr = seq.at(-1).arrivalTime;
+      // }
 
       //--- FLIGHT
       if (curr.type === 'flight') {
@@ -395,15 +415,19 @@ export default async function getMealsFromSequenceDom(
         const lStart = curr.layoverStart.tz(timezones['YYZ'], true);
         let lEnd = curr.layoverEnd.tz(timezones['YYZ'], true);
         firstDutyDept = next.index;
-
+        // if (!isInt) {
+        //   firstDutyDept = next.index;
+        // } else {
+        //   firstDutyDept = 0;
+        // }
         const noDays = getLayoverDays(curr.layoverLength, dhBefore, dhAfter);
 
-        console.log(
-          `\nlayover: ${lStart.tz(dTZ).format(dF)}-${lEnd.tz(dTZ).format(dF)}, length: ${curr.layoverLength}, noDays: ${noDays}`,
-        );
+        // console.log(
+        //   `\nlayover: ${lStart.tz(dTZ).format(dF)}-${lEnd.tz(dTZ).format(dF)}, length: ${curr.layoverLength}, noDays: ${noDays}`,
+        // );
         const station = curr.layoverStation;
 
-        for (let i = 0; i <= noDays; i++) {
+        for (let i = 0; i < noDays; i++) {
           mealsK.forEach((meal) => {
             if (includesMealLayover(meal, i, lStart, lEnd)) {
               mealStr += canOrUsLayoverOrSit(meal, station) || '';
@@ -419,10 +443,10 @@ export default async function getMealsFromSequenceDom(
           });
         }
       }
+
       if (last) {
         mealStr && pushMeal(mealStr);
       }
-      console.log(`i: ${i} - mealStr: ${mealStr}`);
     });
   };
 

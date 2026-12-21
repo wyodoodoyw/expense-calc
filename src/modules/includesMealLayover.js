@@ -9,9 +9,9 @@ const includesMealLayover = (meal, day, start, end) => {
     .set('minute', meal.start.slice(-2))
     .add(day, 'day');
 
-  // console.log(
-  //   `checking ${meal.canChar} || day: ${day} || start: x${start.tz(defTZ).format(f)} || test: ${mealTest.tz(defTZ).format(f)} ||end: x${end.tz(defTZ).format(f)} ${mealTest.isBetween(start, end, 'minute', '[)') ? 'YES' : 'no'}`,
-  // );
+  console.log(
+    `checking ${meal.canChar} || day: ${day} || start: x${start.tz(defTZ).format(f)} || test: ${mealTest.tz(defTZ).format(f)} ||end: x${end.tz(defTZ).format(f)} ${mealTest.isBetween(start, end, 'minute', '[)') ? 'YES' : 'no'}`,
+  );
 
   if (mealTest.isBetween(start, end, 'minute', '[)')) {
     return true;

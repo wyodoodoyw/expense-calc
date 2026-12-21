@@ -227,9 +227,9 @@ export async function runCheckAllPairings(min, max) {
     }
     // }
   }
-  console.info(
-    `checkAllPairings: done. Pairings processed: ${numberOfTests}, mismatches: ${mismatchCount}`,
-  );
+  // console.info(
+  //   `checkAllPairings: done. Pairings processed: ${numberOfTests}, mismatches: ${mismatchCount}`,
+  // );
 
   return { total: pairings.length, mismatches: mismatchCount };
 }

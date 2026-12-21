@@ -33,12 +33,14 @@ const ExpensesTable = () => {
 
     // INTERNATIONAL PAIRINGS
     if (arrivalStations.some((s) => international_airport_codes.includes(s))) {
-      const { meals: derivedMeals, station: intlStation } =
-        getMealsFromSequence(seq || []);
-      setMeals(derivedMeals);
-      setStation(intlStation);
-      getExpensesFromDB(intlStation, setIntlExpenses);
-
+      const getIntMeals = async () => {
+        const { meals: derivedMeals, station: intlStation } =
+          await getMealsFromSequence(p.pairingIdentifier, seq || []);
+        setMeals(derivedMeals);
+        setStation(intlStation);
+        getExpensesFromDB(intlStation, setIntlExpenses);
+      };
+      getIntMeals();
       // DOMESTIC AND TB PAIRINGS
     } else if (arrivalStations.every((s) => na_sun_airports.includes(s))) {
       const getDomMeals = async () => {
@@ -53,9 +55,7 @@ const ExpensesTable = () => {
           }
         }
       };
-
       getDomMeals();
-
       if (arrivalStations.some((s) => american_airport_codes.includes(s))) {
         getExpensesFromDB('MCO', setUsExpenses);
       }
@@ -68,7 +68,9 @@ const ExpensesTable = () => {
     const hasMeals = Array.isArray(meals) && meals.length > 0;
     const needsCa = hasMeals && meals.some((m) => m.station === 'YYZ');
     const needsUSA = hasMeals && meals.some((m) => m.station === 'MCO');
-    const needsIntl = hasMeals && meals.some((m) => m.station === 'int');
+    const needsIntl =
+      hasMeals &&
+      meals.some((m) => international_airport_codes.includes(m.station));
 
     const caLoaded = Object.keys(caExpenses || {}).length > 0;
     const usLoaded = Object.keys(usExpenses || {}).length > 0;
@@ -165,28 +167,28 @@ const ExpensesTable = () => {
                   </tr>
                 )
               );
-            } else if (item.station === 'int') {
+            } else if (international_airport_codes.includes(item.station)) {
               return (
                 <tr key={item.index}>
                   <td>{station}</td>
                   <td>
                     {item.meals &&
-                      item.meals.includes('B') &&
+                      item.meals.includes('A') &&
                       intlExpenses.breakfast}
                   </td>
                   <td>
                     {item.meals &&
-                      item.meals.includes('L') &&
+                      item.meals.includes('N') &&
                       intlExpenses.lunch}
                   </td>
                   <td>
                     {item.meals &&
-                      item.meals.includes('D') &&
+                      item.meals.includes('F') &&
                       intlExpenses.dinner}
                   </td>
                   <td>
                     {item.meals &&
-                      item.meals.includes('S') &&
+                      item.meals.includes('U') &&
                       intlExpenses.snack}
                   </td>
                 </tr>
